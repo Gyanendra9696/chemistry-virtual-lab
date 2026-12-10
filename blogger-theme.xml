@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html>
+<html b:css='false' b:defaultwidgetversion='2' b:layoutsVersion='3' b:responsive='true' b:templateVersion='1.0.0' expr:dir='data:blog.languageDirection' lang='en' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
+<head>
+<meta charset='utf-8'/>
+<meta content='width=device-width, initial-scale=1' name='viewport'/>
+<title><data:view.title.escaped/></title>
+<meta content='Virtual Chemistry Lab — NCERT Class 6 to 12 experiments, reaction mixer, periodic table, quizzes and notes.' name='description'/>
+<link href='https://fonts.googleapis.com' rel='preconnect'/>
+<link crossorigin='anonymous' href='https://fonts.gstatic.com' rel='preconnect'/>
+<link href='https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap' rel='stylesheet'/>
+<b:skin version='1.0.0'><![CDATA[
+/* Virtual Chemistry Lab — Blogger theme. The lab's own styles load from css/lab.css on Vercel. */
+.vlab-hidden-section{display:none!important}
+]]></b:skin>
+<script>
+//<![CDATA[
+/* ====== SETTINGS: change only these two lines ====== */
+window.VLAB_API = 'https://YOUR-PROJECT.vercel.app';             /* your Vercel address, no slash at the end */
+window.VLAB_GOOGLE_CLIENT_ID = '';      /* Google OAuth client ID, or leave empty */
+/* =================================================== */
+window.VLAB_CSS=new Promise(function(ok){var l=document.createElement('link');l.rel='stylesheet';l.href=window.VLAB_API+'/css/lab.css';l.onload=l.onerror=ok;document.head.appendChild(l);setTimeout(ok,8000);});
+//]]>
+</script>
+</head>
+<body>
+<noscript>Please turn on JavaScript to use the Virtual Chemistry Lab.</noscript>
+<script>
+//<![CDATA[
+window.VLAB_CSS.then(function(){var f=["js/shell.js", "js/lab.js", "js/exp-6-8.js", "js/exp-9-10.js", "js/exp-11.js", "js/exp-12.js", "js/diy.js", "js/ptable.js", "js/mixer-data.js", "js/mixer.js", "js/learn-data.js", "js/student.js", "js/app.js"];for(var i=0;i<f.length;i++){var s=document.createElement('script');s.src=window.VLAB_API+'/'+f[i];s.async=false;document.body.appendChild(s);}});
+//]]>
+</script>
+<div class='vlab-hidden-section'>
+<b:section class='main' id='main' maxwidgets='1' showaddelement='no'/>
+</div>
+</body>
+</html>

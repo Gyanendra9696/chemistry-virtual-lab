@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reaction Lab — 2D Chemical Reaction Animations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3efe6;--panel:#fffdf8;--ink:#1b1f27;--muted:#5d6472;--line:#e2dccd;
+  --chip:#ece6d8;--accent:#e5483f;--exo:#c95a12;--endo:#2373c9;--good:#1a8a4a;
+  --stage:#0b1424;--shadow:0 1px 2px rgba(30,25,10,.06),0 6px 24px rgba(30,25,10,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0d1016;--panel:#151a23;--ink:#e8ebf1;--muted:#9aa3b2;--line:#252d3a;
+  --chip:#1d2430;--exo:#f08a45;--endo:#5aa2f0;--good:#3ccf7d;--shadow:none}
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.45}
+button,select,input{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+
+header{max-width:1480px;margin:0 auto;padding:22px 20px 6px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;flex:none}
+h1{font-size:clamp(22px,3vw,30px);margin:0;letter-spacing:-.02em;font-weight:700}
+.sub{margin:2px 0 0;color:var(--muted);font-size:14px;max-width:60ch}
+.hint{color:var(--muted);font-size:12.5px}
+.hint kbd{font-family:"IBM Plex Mono",monospace;font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:var(--panel)}
+
+.app{max-width:1480px;margin:0 auto;padding:14px 20px 28px;display:grid;grid-template-columns:250px minmax(0,1fr) 330px;gap:18px;align-items:start}
+
+/* reaction list */
+.list{display:flex;flex-direction:column;gap:6px;position:sticky;top:14px}
+.list h2{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:2px 4px 6px;font-weight:600}
+.rx{all:unset;cursor:pointer;display:block;padding:10px 12px;border-radius:12px;border:1px solid transparent;transition:background .15s,border-color .15s}
+.rx:hover{background:var(--chip)}
+.rx:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rx[aria-pressed="true"]{background:var(--panel);border-color:var(--line);box-shadow:var(--shadow)}
+.rx .n{font-weight:600;font-size:14.5px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.rx .t{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.rx .e{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rx sub{font-size:.75em;line-height:0}
+
+/* stage */
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;min-width:0}
+.canvas-wrap{position:relative;height:clamp(320px,62vh,640px);background:var(--stage)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+.pill{position:absolute;left:14px;top:12px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.12);color:#eef2f8;border-radius:999px;padding:6px 12px 6px 8px;font-size:13px;font-weight:600;pointer-events:none}
+.pill b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#e5483f;color:#fff;font-size:11px}
+.eqmini{position:absolute;right:14px;top:12px;color:#c9d3e3;font-family:"IBM Plex Mono",monospace;font-size:13px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:6px 12px;pointer-events:none;max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eqmini sub{font-size:.75em;line-height:0}
+
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:12px 14px 4px}
+.step{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0}
+.step:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+.bar{height:5px;border-radius:5px;background:var(--chip);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ink);border-radius:5px}
+.step span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step.on span{color:var(--ink);font-weight:600}
+.step.on .bar i{background:var(--accent)}
+.desc{padding:4px 16px 0;color:var(--muted);font-size:14px;min-height:2.9em}
+
+.controls{display:flex;align-items:center;gap:10px;padding:10px 14px 14px;flex-wrap:wrap}
+.btn{all:unset;cursor:pointer;display:inline-grid;place-items:center;height:42px;min-width:42px;padding:0 12px;border-radius:12px;background:var(--chip);font-weight:600;font-size:14px;gap:6px;grid-auto-flow:column;user-select:none;-webkit-user-select:none}
+.btn:hover{filter:brightness(.97)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--ink);color:var(--panel);min-width:96px}
+.btn svg{width:18px;height:18px}
+.scrub{flex:1 1 160px;min-width:120px;accent-color:var(--accent);height:42px}
+.sel{height:42px;border-radius:12px;border:none;background:var(--chip);padding:0 10px;font-weight:600}
+.tog{display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 10px;border-radius:12px;background:var(--chip);font-size:13.5px;font-weight:500;cursor:pointer;user-select:none}
+.tog input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+
+/* info */
+.info{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.card h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.tag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--chip);color:var(--ink)}
+.rxname{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:8px 0 6px}
+.eq{font-family:"IBM Plex Mono",monospace;font-size:clamp(17px,2vw,21px);font-weight:600;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.eq sub{font-size:.68em;line-height:0}
+.eq .coef{color:var(--accent);margin-right:2px}
+.eq .plus{color:var(--muted);font-weight:500}
+.arrow{display:inline-flex;flex-direction:column;align-items:center;line-height:1;margin:0 2px}
+.arrow small{font-size:10.5px;color:var(--muted);font-weight:500;margin-bottom:-2px;white-space:nowrap}
+.arrow span{font-size:1.2em}
+.words{color:var(--muted);font-size:13.5px;margin-top:8px}
+.badge{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px;color:#fff}
+.badge.exo{background:var(--exo)}.badge.endo{background:var(--endo)}
+.dh{font-family:"IBM Plex Mono",monospace;font-size:20px;font-weight:600;margin:2px 0 4px}
+.dh small{font-size:12px;color:var(--muted);font-weight:500}
+svg.energy{width:100%;height:auto;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+td.num{font-family:"IBM Plex Mono",monospace;text-align:center}
+th.num{text-align:center}
+.ok{color:var(--good);font-weight:700;text-align:right}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:8px;box-shadow:inset -2px -2px 3px rgba(0,0,0,.25),inset 1px 1px 2px rgba(255,255,255,.5)}
+.note{margin:0;font-size:14.5px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:13px;color:var(--muted)}
+
+footer{max-width:1480px;margin:0 auto;padding:0 20px 28px;color:var(--muted);font-size:12.5px}
+
+@media (max-width:1180px){
+  .app{grid-template-columns:220px minmax(0,1fr)}
+  .info{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+}
+@media (max-width:780px){
+  header{padding:14px 14px 0}
+  .hint{display:none}
+  .app{grid-template-columns:1fr;padding:10px 12px 22px;gap:12px}
+  .list{position:static;flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;padding-bottom:4px;margin:0 -12px;padding-left:12px;padding-right:12px;scrollbar-width:none}
+  .list::-webkit-scrollbar{display:none}
+  .list h2{display:none}
+  .rx{flex:none;width:200px;scroll-snap-align:start;background:var(--panel);border-color:var(--line)}
+  .rx[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .canvas-wrap{height:min(96vw,60vh);min-height:280px}
+  .eqmini{display:none}
+  .step span{font-size:0}
+  .step span::before{content:attr(data-n);font-size:12px}
+  .desc{font-size:13.5px}
+  .controls{gap:8px}
+  .scrub{order:-1;flex-basis:100%}
+  .btn.primary{flex:1}
+  .info{display:flex}
+}
+
+@media (min-width:1181px){
+  .list{max-height:calc(100vh - 28px);overflow-y:auto;scrollbar-width:thin;padding-right:4px}
+  .stage{position:sticky;top:14px}
+  .canvas-wrap{height:clamp(260px,calc(100vh - 360px),620px)}
+  .info{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:4px}
+  footer{display:none}
+}
+@media (min-width:781px) and (max-width:1180px){
+  .app{grid-template-columns:minmax(0,1fr) 270px;grid-template-areas:"stage list" "stage info"}
+  .stage{grid-area:stage;position:sticky;top:14px}
+  .list{grid-area:list;position:static}
+  .info{grid-area:info;grid-column:auto;display:flex}
+  .canvas-wrap{height:clamp(260px,calc(100vh - 300px),560px)}
+  footer{display:none}
+}
+@media (max-width:780px){
+  .stage{display:contents}
+  .canvas-wrap{position:sticky;top:0;z-index:5;border-radius:0 0 14px 14px;height:min(80vw,46vh)!important;min-height:220px!important;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+}
+@media (prefers-reduced-motion:reduce){.rx{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 42 42" aria-hidden="true">
+      <line x1="13" y1="25" x2="29" y2="15" stroke="currentColor" stroke-width="3" opacity=".5"/>
+      <circle cx="13" cy="25" r="9" fill="#e5483f"/><circle cx="29" cy="15" r="6" fill="#3f6ff0"/><circle cx="31" cy="32" r="5" fill="#9aa3ad"/>
+      <line x1="16" y1="29" x2="27" y2="31" stroke="currentColor" stroke-width="3" opacity=".5"/>
+    </svg>
+    <div>
+      <h1>Reaction Lab</h1>
+      <p class="sub">Watch atoms collide, break bonds, rearrange and form new molecules — step by step.</p>
+    </div>
+  </div>
+  <a href="index.html" style="text-decoration:none;color:inherit;font-weight:700;padding:8px 12px;border-radius:10px;background:var(--chip)">← Virtual Lab (Class 6–12)</a>
+  <div class="hint"><kbd>Space</kbd> play / pause · <kbd>R</kbd> restart · <kbd>←</kbd><kbd>→</kbd> scrub · <kbd>↑</kbd><kbd>↓</kbd> reaction</div>
+</header>
+
+<main class="app">
+  <nav class="list" id="list" aria-label="Reactions"><h2>Reactions</h2></nav>
+
+  <section class="stage" aria-label="Animation">
+    <div class="canvas-wrap" id="wrap">
+      <canvas id="cv" role="img" aria-label="Reaction animation"></canvas>
+      <div class="pill" aria-live="polite"><b id="phN">1</b><span id="phT">Reactants approach</span></div>
+      <div class="eqmini" id="eqmini"></div>
+    </div>
+    <div class="steps" id="steps"></div>
+    <p class="desc" id="desc"></p>
+    <div class="controls">
+      <button class="btn" id="restart" title="Restart (R)" aria-label="Restart">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+      </button>
+      <button class="btn primary" id="play" aria-label="Pause"></button>
+      <input class="scrub" id="scrub" type="range" min="0" max="1000" value="0" aria-label="Reaction progress">
+      <select class="sel" id="speed" aria-label="Speed">
+        <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+      </select>
+      <label class="tog"><input type="checkbox" id="optSym" checked>Symbols</label>
+      <label class="tog"><input type="checkbox" id="optLab" checked>Names</label>
+      <label class="tog"><input type="checkbox" id="optLoop" checked>Loop</label>
+    </div>
+  </section>
+
+  <aside class="info">
+    <div class="card">
+      <h3><span>Reaction</span><span class="tag" id="type"></span></h3>
+      <div class="rxname" id="rxname"></div>
+      <div class="eq" id="eq"></div>
+      <div class="words" id="words"></div>
+    </div>
+    <div class="card">
+      <h3><span>Energy</span><span class="badge" id="badge"></span></h3>
+      <div class="dh" id="dh"></div>
+      <svg class="energy" id="energy" viewBox="0 0 300 160" aria-label="Energy profile"></svg>
+    </div>
+    <div class="card">
+      <h3><span>Atoms are conserved</span></h3>
+      <table><thead><tr><th>Element</th><th class="num">Reactants</th><th class="num">Products</th><th></th></tr></thead><tbody id="atomsT"></tbody></table>
+    </div>
+    <div class="card">
+      <h3><span>Did you know?</span></h3>
+      <p class="note" id="note"></p>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="card"><h3><span>About the model</span></h3><p class="note" style="font-size:13px;color:var(--muted)">Simplified 2D models: real reactions involve huge numbers of molecules and often several intermediate steps. ΔH values are approximate standard enthalpies for the equation as written.</p></div>
+  </aside>
+</main>
+<footer>Simplified 2D models: molecules are drawn flat, and real reactions involve huge numbers of molecules and often several intermediate steps. ΔH values are approximate standard enthalpies for the equation as written.</footer>
+
+<script>
+(()=>{
+/* ---------- data ---------- */
+const EL={
+  H:{n:'Hydrogen',r:.55,hi:'#ffffff',c:'#e6eaf0',lo:'#8f98a3',t:'#2a2f37'},
+  C:{n:'Carbon',r:.85,hi:'#8f97a2',c:'#4a4f57',lo:'#1c1f24',t:'#ffffff'},
+  N:{n:'Nitrogen',r:.82,hi:'#a7beff',c:'#3f6ff0',lo:'#1a3594',t:'#ffffff'},
+  O:{n:'Oxygen',r:.8,hi:'#ffa59c',c:'#e5483f',lo:'#8a1b15',t:'#ffffff'},
+  Cl:{n:'Chlorine',r:1.0,hi:'#a3f2b8',c:'#2fbf5a',lo:'#136a2e',t:'#062611'},
+  Na:{n:'Sodium',r:1.05,hi:'#e0c6ff',c:'#a463f2',lo:'#552795',t:'#ffffff'},
+  Mg:{n:'Magnesium',r:1.0,hi:'#e6f8ad',c:'#9fd23a',lo:'#577610',t:'#1b2804'},
+  Ca:{n:'Calcium',r:1.12,hi:'#ffdca3',c:'#f0a32e',lo:'#925e0d',t:'#2a1900'}
+};
+// atoms: [element, x, y]; bonds: [i, j, order] (order 'i' = ionic)
+const MOL={
+  H2:{n:'Hydrogen',a:[['H',-.7,0],['H',.7,0]],b:[[0,1,1]]},
+  O2:{n:'Oxygen',a:[['O',-1,0],['O',1,0]],b:[[0,1,2]]},
+  H2O:{n:'Water',a:[['O',0,-.35],['H',-1.2,.55],['H',1.2,.55]],b:[[0,1,1],[0,2,1]]},
+  CH4:{n:'Methane',a:[['C',0,0],['H',1.55,0],['H',-1.55,0],['H',0,1.55],['H',0,-1.55]],b:[[0,1,1],[0,2,1],[0,3,1],[0,4,1]]},
+  CO2:{n:'Carbon dioxide',a:[['O',-2,0],['C',0,0],['O',2,0]],b:[[0,1,2],[1,2,2]]},
+  N2:{n:'Nitrogen',a:[['N',-.95,0],['N',.95,0]],b:[[0,1,3]]},
+  NH3:{n:'Ammonia',a:[['N',0,.1],['H',0,-1.45],['H',1.34,.88],['H',-1.34,.88]],b:[[0,1,1],[0,2,1],[0,3,1]]},
+  Cl2:{n:'Chlorine',a:[['Cl',-1.1,0],['Cl',1.1,0]],b:[[0,1,1]]},
+  HCl:{n:'Hydrogen chloride',a:[['H',-1.25,0],['Cl',.6,0]],b:[[0,1,1]]},
+  H2O2:{n:'Hydrogen peroxide',a:[['O',-.85,0],['O',.85,0],['H',-1.6,-1.2],['H',1.6,1.2]],b:[[0,1,1],[0,2,1],[1,3,1]]},
+  NaOH:{n:'Sodium hydroxide',a:[['Na',-1.9,0],['O',.2,0],['H',1.62,0]],b:[[0,1,'i'],[1,2,1]]},
+  NaCl:{n:'Sodium chloride',a:[['Na',-1.15,0],['Cl',1.15,0]],b:[[0,1,'i']]},
+  Na:{n:'Sodium',a:[['Na',0,0]],b:[]},
+  C:{n:'Carbon',a:[['C',0,0]],b:[]},
+  Mg:{n:'Magnesium',a:[['Mg',0,0]],b:[]},
+  MgO:{n:'Magnesium oxide',a:[['Mg',-1.05,0],['O',1.0,0]],b:[[0,1,'i']]},
+  CaCO3:{n:'Calcium carbonate',a:[['Ca',-2.95,0],['O',-.95,0],['C',.5,0],['O',1.25,-1.3],['O',1.25,1.3]],b:[[0,1,'i'],[1,2,1],[2,3,2],[2,4,1]]},
+  CaO:{n:'Calcium oxide',a:[['Ca',-1.1,0],['O',1.05,0]],b:[[0,1,'i']]}
+};
+for(const k in MOL){const m=MOL[k];m.R=Math.max(...m.a.map(([e,x,y])=>Math.hypot(x,y)+EL[e].r));}
+
+const RX=[
+  {id:'water',name:'Formation of water',type:'Synthesis',r:[[2,'H2'],[1,'O2']],p:[[2,'H2O']],cond:'spark',dH:-484,
+   note:'Hydrogen burns in oxygen with an almost invisible pale-blue flame. The same reaction powers hydrogen fuel cells and many rocket engines.'},
+  {id:'methane',name:'Burning methane',type:'Combustion',r:[[1,'CH4'],[2,'O2']],p:[[1,'CO2'],[2,'H2O']],cond:'ignite',dH:-890,
+   note:'This is what happens in a gas stove or a Bunsen burner: natural gas (methane) burns to make carbon dioxide and water vapour.'},
+  {id:'ammonia',name:'Haber process',type:'Synthesis',rev:true,r:[[1,'N2'],[3,'H2']],p:[[2,'NH3']],cond:'Fe, 450 °C',dH:-92,
+   note:'The Haber process makes ammonia for fertilisers. The N≡N triple bond is very strong, so an iron catalyst and high temperature and pressure are needed.'},
+  {id:'hcl',name:'Hydrogen chloride',type:'Synthesis',r:[[1,'H2'],[1,'Cl2']],p:[[2,'HCl']],cond:'light',dH:-185,
+   note:'A mixture of hydrogen and chlorine can react explosively in bright sunlight. Dissolved in water, HCl gives hydrochloric acid.'},
+  {id:'carbon',name:'Burning carbon',type:'Combustion',r:[[1,'C'],[1,'O2']],p:[[1,'CO2']],cond:'heat',dH:-394,
+   note:'Burning charcoal or coal: carbon combines with oxygen to make carbon dioxide and releases a lot of heat.'},
+  {id:'peroxide',name:'Decomposition of H₂O₂',type:'Decomposition',r:[[2,'H2O2']],p:[[2,'H2O'],[1,'O2']],cond:'MnO₂',dH:-196,
+   note:'Catalysts like manganese dioxide (or the enzyme catalase in your liver) make hydrogen peroxide split rapidly — the “elephant toothpaste” demo.'},
+  {id:'neutralization',name:'Neutralisation',type:'Acid + base',r:[[1,'NaOH'],[1,'HCl']],p:[[1,'NaCl'],[1,'H2O']],cond:'',dH:-57,
+   note:'Acid + base → salt + water. In water this really happens between ions: H⁺ + OH⁻ → H₂O, and the solution warms up.'},
+  {id:'salt',name:'Making table salt',type:'Synthesis · Redox',r:[[2,'Na'],[1,'Cl2']],p:[[2,'NaCl']],cond:'',dH:-822,
+   note:'Each sodium atom gives one electron to a chlorine atom, forming Na⁺ and Cl⁻ ions held together by ionic bonds (dashed lines).'},
+  {id:'magnesium',name:'Burning magnesium',type:'Combustion · Redox',r:[[2,'Mg'],[1,'O2']],p:[[2,'MgO']],cond:'heat',dH:-1203,
+   note:'Magnesium ribbon burns with a dazzling white light — bright enough that it was once used in camera flashes and is still used in fireworks.'},
+  {id:'limestone',name:'Heating limestone',type:'Thermal decomposition',r:[[1,'CaCO3']],p:[[1,'CaO'],[1,'CO2']],cond:'heat',dH:178,
+   note:'Heating limestone in a kiln gives quicklime (CaO), used to make cement. It is endothermic: heat must be supplied continuously.'}
+];
+
+const PH=[
+  {s:0,e:.28,t:'Reactants approach',d:'Reactant molecules move around and head toward each other.'},
+  {s:.28,e:.40,t:'Collision',d:'Molecules collide with enough energy (the activation energy) — the old bonds stretch and break.'},
+  {s:.40,e:.70,t:'Atoms rearrange',d:'The freed atoms move to new partners. No atoms are created or destroyed.'},
+  {s:.70,e:.80,t:'New bonds form',d:'New bonds form between atoms. Energy is released or absorbed overall.'},
+  {s:.80,e:1,t:'Products',d:'The new product molecules move apart — the reaction is complete.'}
+];
+const P1=.28,P2=.40,P3=.70,P4=.80,MID=.55,D=9,HOLD=1.4;
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const eIO=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const eIOC=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const sm=t=>t*t*(3-2*t);
+const SUB='₀₁₂₃₄₅₆₇₈₉';
+const uni=k=>k.replace(/\d/g,d=>SUB[d]);
+const fm=k=>k.replace(/(\d+)/g,'<sub>$1</sub>');
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function sideHTML(l){return l.map(([n,k])=>`<span>${n>1?`<b class="coef">${n}</b>`:''}${fm(k)}</span>`).join('<span class="plus">+</span>');}
+function eqHTML(rx){return `${sideHTML(rx.r)}<span class="arrow">${rx.cond?`<small>${rx.cond}</small>`:'<small>&nbsp;</small>'}<span>${rx.rev?'⇌':'⟶'}</span></span>${sideHTML(rx.p)}`;}
+function count(l){const c={};l.forEach(([n,k])=>MOL[k].a.forEach(([e])=>c[e]=(c[e]||0)+n));return c;}
+
+/* ---------- state ---------- */
+let cur=0,S=null,portrait=false,t=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,speed=1;
+let W=300,H=300,dpr=1,sc=20,bgCanvas=null,lastPh=-1;
+const opt={sym:true,lab:true,loop:true};
+const cv=$('cv'),ctx=cv.getContext('2d'),wrap=$('wrap');
+
+function layout(Rs){
+  const n=Rs.length,cell=2*Math.max(...Rs)+1.2;
+  const cols=n<=3?n:Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols),pos=[];
+  for(let i=0;i<n;i++){const r=Math.floor(i/cols),c=i%cols,inRow=Math.min(cols,n-r*cols);
+    let x=(c-(inRow-1)/2)*cell,y=(r-(rows-1)/2)*cell;
+    pos.push(portrait?[y,x]:[x,y]);}
+  return pos;
+}
+
+function build(){
+  const rx=RX[cur],rnd=rng(cur*977+31);
+  const mk=l=>{const a=[];l.forEach(([n,k])=>{for(let i=0;i<n;i++)a.push({k,m:MOL[k]});});return a;};
+  const R=mk(rx.r),P=mk(rx.p);
+  [R,P].forEach(arr=>{const pos=layout(arr.map(o=>o.m.R));
+    arr.forEach((o,i)=>{o.tx=pos[i][0];o.ty=pos[i][1];o.sx=o.tx*1.9;o.sy=o.ty*1.9;o.r0=rnd()*6.283;o.r1=rnd()*6.283;o.w=(rnd()-.5)*1.6;});});
+  S={rx,R,P,atoms:[],rIdx:R.map(()=>[]),pIdx:P.map(()=>[])};
+  R.forEach((o,j)=>o.m.a.forEach((a,i)=>{S.rIdx[j][i]=S.atoms.length;S.atoms.push({el:a[0],rj:j,ri:i});}));
+  const rp=R.map((o,j)=>rPose(o,j,P2)),pp=P.map((o,k)=>pPose(o,k,P3));
+  S.atoms.forEach(a=>{a.s=place(rp[a.rj],R[a.rj].m,a.ri);a.d=rnd()*.25;a.arc=(rnd()<.5?-1:1)*(.15+rnd()*.2);});
+  const pl=[];P.forEach((o,k)=>o.m.a.forEach((a,i)=>pl.push({el:a[0],pk:k,pi:i,e:place(pp[k],o.m,i)})));
+  const pairs=[];S.atoms.forEach((a,ia)=>pl.forEach((b,ib)=>{if(a.el===b.el)pairs.push([Math.hypot(a.s[0]-b.e[0],a.s[1]-b.e[1]),ia,ib]);}));
+  pairs.sort((x,y)=>x[0]-y[0]);
+  const ua=new Set(),ub=new Set();
+  for(const[,ia,ib]of pairs){if(ua.has(ia)||ub.has(ib))continue;ua.add(ia);ub.add(ib);const a=S.atoms[ia],b=pl[ib];a.pk=b.pk;a.pi=b.pi;a.e=b.e;S.pIdx[b.pk][b.pi]=ia;}
+  S.clR=Math.max(...[...R,...P].map(o=>Math.hypot(o.tx,o.ty)+o.m.R));
+  const sr=rng(cur*131+7);S.sparks=Array.from({length:26},()=>({a:sr()*6.283,v:.5+sr(),l:.3+sr()*.5}));
+  computeScale();
+}
+
+function computeScale(){
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const o of [...S.R,...S.P])for(const[cx,cy]of[[o.sx,o.sy],[o.tx,o.ty]]){
+    x0=Math.min(x0,cx-o.m.R);x1=Math.max(x1,cx+o.m.R);y0=Math.min(y0,cy-o.m.R);y1=Math.max(y1,cy+o.m.R+1.5);}
+  sc=Math.min((W-28)/(x1-x0),(H-80)/(y1-y0),Math.min(W,H)/7.5);
+  S.ox=(x0+x1)/2;S.oy=(y0+y1)/2;
+}
+const X=x=>W/2+(x-S.ox)*sc, Y=y=>H/2+16+(y-S.oy)*sc;
+
+function rPose(o,j,p){
+  let cx,cy,rot;
+  if(p<P1){const e=eIO(p/P1);cx=lerp(o.sx,o.tx,e)+Math.sin(p*22+j)*.18*(1-e);cy=lerp(o.sy,o.ty,e)+Math.cos(p*18+j*1.7)*.18*(1-e);rot=o.r0+o.w*p*6;}
+  else{rot=o.r0+o.w*P1*6;cx=o.tx;cy=o.ty;
+    if(p<P2){const u=(p-P1)/(P2-P1),s=Math.sin(Math.PI*u),k=1-.14*s,a=.2*s;cx=cx*k+a*Math.sin(p*900+j*2.1);cy=cy*k+a*Math.cos(p*820+j*1.3);}}
+  return[cx,cy,rot];
+}
+function pPose(o,k,p){
+  if(p<=P4){let rot=o.r1;if(p>P3){const u=(p-P3)/(P4-P3);rot+=.2*Math.sin(Math.PI*u)*Math.sin(u*14);}return[o.tx,o.ty,rot];}
+  const e=eIO((p-P4)/(1-P4));return[lerp(o.tx,o.sx,e),lerp(o.ty,o.sy,e),o.r1+o.w*(p-P4)*6];
+}
+function place(pose,m,i){const[,x,y]=m.a[i],c=Math.cos(pose[2]),s=Math.sin(pose[2]);return[pose[0]+x*c-y*s,pose[1]+x*s+y*c];}
+
+/* ---------- drawing ---------- */
+function makeBg(){
+  bgCanvas=document.createElement('canvas');bgCanvas.width=cv.width;bgCanvas.height=cv.height;
+  const b=bgCanvas.getContext('2d');b.scale(dpr,dpr);
+  const g=b.createRadialGradient(W/2,H*.45,10,W/2,H/2,Math.max(W,H)*.75);
+  g.addColorStop(0,'#16243d');g.addColorStop(1,'#0a1220');b.fillStyle=g;b.fillRect(0,0,W,H);
+  b.fillStyle='rgba(255,255,255,.05)';
+  for(let x=14;x<W;x+=26)for(let y=14;y<H;y+=26){b.beginPath();b.arc(x,y,1,0,6.283);b.fill();}
+}
+function drawBond(a,b,order,alpha,glow){
+  if(alpha<=0)return;
+  const x1=X(a[0]),y1=Y(a[1]),x2=X(b[0]),y2=Y(b[1]);
+  const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
+  const w=Math.max(2,sc*.15);
+  ctx.save();ctx.lineCap='round';
+  if(glow>0){ctx.shadowColor='rgba(255,200,120,.9)';ctx.shadowBlur=14*glow;}
+  if(order==='i'){
+    ctx.setLineDash([w*1.1,w*1.3]);ctx.strokeStyle=`rgba(255,214,130,${alpha*.85})`;ctx.lineWidth=w*.9;
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  }else{
+    const offs=order===1?[0]:order===2?[-1,1]:[-1.6,0,1.6];
+    const lw=order===1?w:order===2?w*.75:w*.6,gap=order===2?w*.9:w*.85;
+    for(const o of offs){const ox=nx*o*gap,oy=ny*o*gap;
+      ctx.strokeStyle=`rgba(70,84,108,${alpha})`;ctx.lineWidth=lw*1.7;ctx.beginPath();ctx.moveTo(x1+ox,y1+oy);ctx.lineTo(x2+ox,y2+oy);ctx.stroke();
+      ctx.strokeStyle=`rgba(190,203,222,${alpha})`;ctx.lineWidth=lw*1.1;ctx.beginPath();ctx.moveTo(x1+ox,y1+oy);ctx.lineTo(x2+ox,y2+oy);ctx.stroke();
+      ctx.strokeStyle=`rgba(255,255,255,${alpha*.8})`;ctx.lineWidth=lw*.35;ctx.beginPath();ctx.moveTo(x1+ox-nx*lw*.25,y1+oy-ny*lw*.25);ctx.lineTo(x2+ox-nx*lw*.25,y2+oy-ny*lw*.25);ctx.stroke();}
+  }
+  ctx.restore();
+}
+function drawAtom(q,el,glow){
+  const e=EL[el],x=X(q[0]),y=Y(q[1]),r=e.r*sc;
+  ctx.save();
+  const sg=ctx.createRadialGradient(x+r*.2,y+r*1.05,0,x+r*.2,y+r*1.05,r);sg.addColorStop(0,'rgba(0,0,0,.38)');sg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=sg;ctx.beginPath();ctx.ellipse(x+r*.2,y+r*1.05,r*.95,r*.32,0,0,6.283);ctx.fill();
+  if(glow>0){ctx.shadowColor=e.c;ctx.shadowBlur=22*glow;}
+  const g=ctx.createRadialGradient(x-r*.38,y-r*.42,r*.08,x,y,r);
+  g.addColorStop(0,e.hi);g.addColorStop(.5,e.c);g.addColorStop(1,e.lo);
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fill();
+  ctx.shadowBlur=0;ctx.lineWidth=1;ctx.strokeStyle='rgba(255,255,255,.18)';ctx.stroke();
+  const rim=ctx.createLinearGradient(x-r,y-r,x+r,y+r);rim.addColorStop(.6,'rgba(120,180,255,0)');rim.addColorStop(1,'rgba(120,180,255,.35)');ctx.strokeStyle=rim;ctx.lineWidth=Math.max(1.5,r*.12);ctx.beginPath();ctx.arc(x,y,r*.94,0,6.283);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.ellipse(x-r*.36,y-r*.42,r*.2,r*.13,-.6,0,6.283);ctx.fill();
+  if(opt.sym&&r>7){ctx.fillStyle=e.t;ctx.font=`600 ${Math.max(9,r*(el.length>1?.78:.95))}px "Space Grotesk",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(el,x,y+r*.04);}
+  ctx.restore();
+}
+function drawLabel(pose,m,k,alpha){
+  if(alpha<=0||!opt.lab)return;
+  const fs=Math.max(11,Math.min(16,sc*.55)),x=X(pose[0]),y=Y(pose[1])+m.R*sc+fs*.9;
+  const txt=uni(k);
+  ctx.save();ctx.globalAlpha=alpha;ctx.font=`600 ${fs}px "IBM Plex Mono",monospace`;ctx.textAlign='center';ctx.textBaseline='middle';
+  const w=ctx.measureText(txt).width+14;
+  ctx.fillStyle='rgba(255,255,255,.09)';roundRect(x-w/2,y-fs*.75,w,fs*1.5,fs*.75);ctx.fill();
+  ctx.fillStyle='#e8eef8';ctx.fillText(txt,x,y+1);ctx.restore();
+}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function floatText(txt,color,u){
+  ctx.save();ctx.globalAlpha=Math.sin(Math.PI*u);ctx.fillStyle=color;
+  ctx.font=`600 ${Math.max(13,Math.min(17,sc*.6))}px "Space Grotesk",sans-serif`;ctx.textAlign='center';
+  ctx.fillText(txt,X(0),Math.max(60,Y(-S.clR)-12-u*26));ctx.restore();
+}
+
+function ambient(){const tt=performance.now()/1000;ctx.save();
+  for(let i=0;i<26;i++){const r1=Math.sin(i*91.7)*43758.5;const f1=r1-Math.floor(r1),f2=(Math.sin(i*13.3)*9999)%1;
+    const x=((f1*W+tt*(6+i%5*3))%(W+40))-20,y=((Math.abs(f2)*H+Math.sin(tt*.5+i)*12)%H),s=4+i%3*1.5,a=tt*.3+i;
+    ctx.globalAlpha=.10+(i%4)*.03;ctx.fillStyle='#8fb4e8';ctx.beginPath();ctx.arc(x,y,s,0,6.283);ctx.fill();
+    ctx.fillStyle='#c9d8ee';for(const d of[-1,1]){ctx.beginPath();ctx.arc(x+Math.cos(a+d*.9)*s*1.3,y+Math.sin(a+d*.9)*s*1.3,s*.55,0,6.283);ctx.fill();}}
+  ctx.restore();
+  const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.35)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);}
+function render(p){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(bgCanvas)ctx.drawImage(bgCanvas,0,0,W,H);
+  ambient();
+  const rp=S.R.map((o,j)=>rPose(o,j,p)),pp=S.P.map((o,k)=>pPose(o,k,p));
+  const pos=S.atoms.map(a=>{
+    if(p<P2)return place(rp[a.rj],S.R[a.rj].m,a.ri);
+    if(p>=P3)return place(pp[a.pk],S.P[a.pk].m,a.pi);
+    const u=(p-P2)/(P3-P2),v=eIOC(clamp((u-a.d)/.75)),dx=a.e[0]-a.s[0],dy=a.e[1]-a.s[1],s=Math.sin(Math.PI*v)*a.arc;
+    return[a.s[0]+dx*v-dy*s,a.s[1]+dy*v+dx*s];
+  });
+  const exo=S.rx.dH<0,cx=X(0),cy=Y(0);
+
+  // endothermic: heat rings flowing in
+  if(!exo&&p>P1-.12&&p<P2+.14){const u=(p-(P1-.12))/(P2+.26-P1);
+    for(let i=0;i<3;i++){const v=(u*1.6+i/3)%1;ctx.strokeStyle=`rgba(90,162,240,${(v)*.6*Math.sin(Math.PI*u)})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,(1-v)*S.clR*1.7*sc+6,0,6.283);ctx.stroke();}}
+  // exothermic: energy ring flowing out
+  if(exo&&p>P3&&p<P4+.14){const u=(p-P3)/(P4+.14-P3);
+    for(let i=0;i<2;i++){const v=clamp(u*1.3-i*.3);if(v<=0||v>=1)continue;ctx.strokeStyle=`rgba(255,160,60,${(1-v)*.75})`;ctx.lineWidth=4-i*1.5;ctx.beginPath();ctx.arc(cx,cy,v*S.clR*1.8*sc,0,6.283);ctx.stroke();}}
+
+  // bonds
+  if(p<P2){const al=p<P1?1:(1-(p-P1)/(P2-P1))*(.65+.35*Math.sin(p*400));
+    S.R.forEach((o,j)=>o.m.b.forEach(([i1,i2,ord])=>drawBond(pos[S.rIdx[j][i1]],pos[S.rIdx[j][i2]],ord,al,0)));}
+  if(p>P3){const al=clamp((p-P3)/(P4-P3)),gl=p<P4+.05?Math.sin(Math.PI*clamp((p-P3)/(P4+.05-P3))):0;
+    S.P.forEach((o,k)=>o.m.b.forEach(([i1,i2,ord])=>drawBond(pos[S.pIdx[k][i1]],pos[S.pIdx[k][i2]],ord,al,gl)));}
+
+  // atoms
+  const gl=p>P2&&p<P3?Math.sin(Math.PI*(p-P2)/(P3-P2)):0;
+  S.atoms.forEach((a,i)=>drawAtom(pos[i],a.el,gl));
+
+  // collision sparks
+  if(p>P1+.02&&p<P2+.06){const u=(p-P1-.02)/(P2+.04-P1);
+    ctx.save();ctx.lineCap='round';
+    for(const s of S.sparks){const r0=(.3+s.v*u*S.clR*1.1)*sc,r1=r0+s.l*sc*(1-u);
+      ctx.strokeStyle=`rgba(255,236,170,${(1-u)*.9})`;ctx.lineWidth=2;ctx.beginPath();
+      ctx.moveTo(cx+Math.cos(s.a)*r0,cy+Math.sin(s.a)*r0);ctx.lineTo(cx+Math.cos(s.a)*r1,cy+Math.sin(s.a)*r1);ctx.stroke();}
+    ctx.restore();}
+
+  // labels
+  const la=clamp((P1-.02-p)/.05);S.R.forEach((o,j)=>drawLabel(rp[j],o.m,o.k,la));
+  const lb=clamp((p-P4)/.05);S.P.forEach((o,k)=>drawLabel(pp[k],o.m,o.k,lb));
+
+  if(exo&&p>P3-.02&&p<P4+.16)floatText('↑ energy released',`rgb(255,170,80)`,(p-P3+.02)/(P4+.18-P3));
+  if(!exo&&p>P1-.12&&p<P2+.14)floatText('↓ heat absorbed','rgb(120,180,255)',(p-P1+.12)/(P2+.26-P1));
+}
+
+/* ---------- UI ---------- */
+const list=$('list');
+RX.forEach((rx,i)=>{const b=document.createElement('button');b.className='rx';b.setAttribute('aria-pressed','false');
+  b.innerHTML=`<div class="t">${rx.type}</div><div class="n">${rx.name}</div><div class="e">${sideHTML(rx.r).replace(/<b class="coef">(\d)<\/b>/g,'$1').replace(/<span class="plus">\+<\/span>/g,' + ').replace(/<\/?span>/g,'')} ${rx.rev?'⇌':'→'} ${sideHTML(rx.p).replace(/<b class="coef">(\d)<\/b>/g,'$1').replace(/<span class="plus">\+<\/span>/g,' + ').replace(/<\/?span>/g,'')}</div>`;
+  b.onclick=()=>select(i,true);list.appendChild(b);});
+
+const steps=$('steps');
+PH.forEach((ph,i)=>{const b=document.createElement('button');b.className='step';b.title=ph.t;
+  b.innerHTML=`<div class="bar"><i></i></div><span data-n="${i+1}">${i+1}. ${ph.t}</span>`;
+  b.onclick=()=>{t=(ph.s+.001)*D;if(!playing&&ph.s===0)t=0;};steps.appendChild(b);});
+const fills=[...steps.querySelectorAll('.bar i')],stepEls=[...steps.children];
+
+function energySVG(rx){
+  const exo=rx.dH<0,yR=exo?62:112,yP=exo?112:62;
+  const fy=x=>{const base=yR+(yP-yR)*sm(clamp((x-.32)/.36));return base-(base-22)*Math.exp(-Math.pow((x-.5)/.15,2));};
+  const px=x=>40+x*245;
+  let d='';for(let i=0;i<=80;i++){const x=i/80;d+=(i?'L':'M')+px(x).toFixed(1)+' '+fy(x).toFixed(1);}
+  const col=exo?'var(--exo)':'var(--endo)';
+  S.fy=fy;S.px=px;
+  return `<defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g style="color:var(--muted)" font-family="Space Grotesk" font-size="10" fill="var(--muted)">
+   <line x1="32" y1="10" x2="32" y2="140" stroke="var(--line)" stroke-width="1.5"/><line x1="32" y1="140" x2="292" y2="140" stroke="var(--line)" stroke-width="1.5"/>
+   <text x="14" y="76" transform="rotate(-90 14 76)" text-anchor="middle">Energy</text>
+   <text x="162" y="155" text-anchor="middle">Reaction progress →</text>
+   <line x1="40" y1="${yR}" x2="292" y2="${yR}" stroke="var(--line)" stroke-dasharray="3 3"/>
+   <line x1="162" y1="${yR-3}" x2="162" y2="26" stroke="currentColor" marker-end="url(#ah)"/>
+   <text x="167" y="${(yR+24)/2+12}">Eₐ</text>
+   <line x1="276" y1="${yR}" x2="276" y2="${yP+(exo?-3:3)}" stroke="${col}" style="color:${col}" stroke-width="1.5" marker-end="url(#ah)"/>
+   <text x="270" y="${(yR+yP)/2+3}" text-anchor="end" fill="${col}" font-weight="600">ΔH</text>
+   <text x="42" y="${yR-6}" fill="var(--ink)">Reactants</text>
+   <text x="286" y="${yP-6}" text-anchor="end" fill="var(--ink)">Products</text>
+  </g>
+  <path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/>
+  <circle id="edot" r="6" fill="var(--accent)" stroke="var(--panel)" stroke-width="2.5" cx="${px(0)}" cy="${fy(0)}"/>`;
+}
+
+function select(i,setHash){
+  cur=i;build();t=0;lastPh=-1;
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)playing=true;
+  const rx=RX[i];
+  [...list.querySelectorAll('.rx')].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+  const btn=list.querySelectorAll('.rx')[i];if(btn&&list.scrollWidth>list.clientWidth)list.scrollTo({left:btn.offsetLeft-12,behavior:'smooth'});
+  $('type').textContent=rx.type;$('rxname').textContent=rx.name;
+  $('eq').innerHTML=eqHTML(rx);$('eqmini').innerHTML=eqHTML(rx).replace(/<small>.*?<\/small>/,'').replace(/class="arrow"/,'');
+  const names=l=>l.map(([,k])=>MOL[k].n.toLowerCase()).join(' + ');
+  $('words').textContent=`${names(rx.r)} ${rx.rev?'⇌':'→'} ${names(rx.p)}`.replace(/^./,c=>c.toUpperCase());
+  const exo=rx.dH<0;$('badge').className='badge '+(exo?'exo':'endo');$('badge').textContent=exo?'Exothermic':'Endothermic';
+  $('dh').innerHTML=`ΔH ≈ ${exo?'−':'+'}${Math.abs(rx.dH)} kJ <small>${exo?'released to surroundings':'taken in from surroundings'}</small>`;
+  $('energy').innerHTML=energySVG(rx);
+  const a=count(rx.r),b=count(rx.p);
+  $('atomsT').innerHTML=Object.keys(a).map(e=>`<tr><td><span class="dot" style="background:${EL[e].c}"></span>${EL[e].n} <span class="mono" style="color:var(--muted)">${e}</span></td><td class="num">${a[e]}</td><td class="num">${b[e]||0}</td><td class="ok">${a[e]===b[e]?'✓':'✗'}</td></tr>`).join('');
+  $('note').textContent=rx.note;
+  $('legend').innerHTML=Object.keys(a).map(e=>`<span><span class="dot" style="background:${EL[e].c}"></span>${e} = ${EL[e].n}</span>`).join('');
+  cv.setAttribute('aria-label',`Animation of ${rx.name}`);
+  if(setHash&&location.hash!=='#'+rx.id)location.hash=rx.id;
+  updPlay();
+}
+
+const ICON_PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>',ICON_PAUSE='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>';
+function updPlay(){$('play').innerHTML=(playing?ICON_PAUSE+'<span>Pause</span>':ICON_PLAY+'<span>Play</span>');$('play').setAttribute('aria-label',playing?'Pause':'Play');}
+function togglePlay(){if(!playing&&t>=D)t=0;playing=!playing;updPlay();}
+$('play').onclick=togglePlay;
+$('restart').onclick=()=>{t=0;playing=true;updPlay();};
+$('scrub').addEventListener('input',e=>{t=e.target.value/1000*D;if(playing){playing=false;updPlay();}});
+$('speed').onchange=e=>speed=+e.target.value;
+$('optSym').onchange=e=>opt.sym=e.target.checked;
+$('optLab').onchange=e=>opt.lab=e.target.checked;
+$('optLoop').onchange=e=>opt.loop=e.target.checked;
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('input,select,textarea'))return;
+  if(e.code==='Space'){if(e.target.closest('button'))return;e.preventDefault();togglePlay();}
+  else if(e.key==='r'||e.key==='R'){t=0;playing=true;updPlay();}
+  else if(e.key==='ArrowRight'){t=Math.min(D,t+D*.02);playing=false;updPlay();}
+  else if(e.key==='ArrowLeft'){t=Math.max(0,t-D*.02);playing=false;updPlay();}
+  else if(e.key==='ArrowDown'){e.preventDefault();select((cur+1)%RX.length,true);}
+  else if(e.key==='ArrowUp'){e.preventDefault();select((cur-1+RX.length)%RX.length,true);}
+});
+window.addEventListener('hashchange',()=>{const i=RX.findIndex(r=>'#'+r.id===location.hash);if(i>=0&&i!==cur)select(i,false);});
+
+function resize(){
+  const r=wrap.getBoundingClientRect();W=Math.max(200,r.width);H=Math.max(200,r.height);
+  dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  const pt=H>W*1.1;if(pt!==portrait||!S){portrait=pt;if(S)build();}else computeScale();
+  makeBg();
+}
+new ResizeObserver(resize).observe(wrap);
+
+function updateUI(p){
+  if(document.activeElement!==$('scrub'))$('scrub').value=Math.round(p*1000);
+  else $('scrub').value=Math.round(p*1000);
+  let ph=PH.findIndex(x=>p<x.e);if(ph<0)ph=4;
+  if(ph!==lastPh){lastPh=ph;$('phN').textContent=ph+1;$('phT').textContent=PH[ph].t;
+    let d=PH[ph].d;if(ph===3)d=S.rx.dH<0?'New bonds form. Making bonds releases more energy than was needed to break the old ones — the reaction is exothermic.':'New bonds form, but they release less energy than was needed to break the old ones — overall heat is absorbed (endothermic).';
+    $('desc').textContent=d;stepEls.forEach((s,i)=>s.classList.toggle('on',i===ph));}
+  PH.forEach((x,i)=>fills[i].style.width=(clamp((p-x.s)/(x.e-x.s))*100).toFixed(1)+'%');
+  const x=p<=MID?.5*clamp((p-.1)/(MID-.1)):.5+.5*clamp((p-MID)/(.86-MID));
+  const dot=document.getElementById('edot');if(dot&&S.fy){dot.setAttribute('cx',S.px(x).toFixed(1));dot.setAttribute('cy',S.fy(x).toFixed(1));}
+}
+
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(playing){t+=dt*speed;
+    if(t>=D){if(!opt.loop){t=D;playing=false;updPlay();}else if(t>=D+HOLD)t=0;}}
+  const p=clamp(t/D);
+  if(S){render(p);updateUI(p);}
+  requestAnimationFrame(frame);
+}
+
+const hi=RX.findIndex(r=>'#'+r.id===location.hash);
+resize();select(hi>=0?hi:0,false);
+requestAnimationFrame(frame);
+if(document.fonts)document.fonts.ready.then(()=>{});
+})();
+</script>
+</body>
+</html>
