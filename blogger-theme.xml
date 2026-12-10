@@ -16,7 +16,7 @@
 <script>
 //<![CDATA[
 /* ====== SETTINGS: change only these two lines ====== */
-window.VLAB_API = 'https://YOUR-PROJECT.vercel.app';             /* your Vercel address, no slash at the end */
+window.VLAB_API = 'https://chemistry-virtual-lab.vercel.app';             /* your Vercel address, no slash at the end */
 window.VLAB_GOOGLE_CLIENT_ID = '';      /* Google OAuth client ID, or leave empty */
 /* =================================================== */
 window.VLAB_CSS=new Promise(function(ok){var l=document.createElement('link');l.rel='stylesheet';l.href=window.VLAB_API+'/css/lab.css';l.onload=l.onerror=ok;document.head.appendChild(l);setTimeout(ok,8000);});

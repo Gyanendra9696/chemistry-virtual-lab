@@ -44,7 +44,7 @@ Sab kuch free plans par chal jaata hai.
 3. Phir **Theme → ▼ → Edit HTML** kholo.
    - Sab kuch hata do (Ctrl+A → Delete).
    - `blogger-theme.xml` ka poora content paste karo.
-4. Upar **SETTINGS** wali line mein `https://YOUR-PROJECT.vercel.app` ki jagah apna Vercel address likho. Address ke end mein `/` mat lagana.
+4. Upar **SETTINGS** wali line mein `https://chemistry-virtual-lab.vercel.app` ki jagah apna Vercel address likho. Address ke end mein `/` mat lagana.
 5. **Save** dabao. Ab apna blog kholo, lab chal jayegi 🎉
 
 **Dusra tareeka:** Agar blog ki theme nahi badalni, to `blogger-post-embed.html` ka code kisi post ya page mein daalo. Post ke HTML view mein paste karna hai. Address wahan bhi badalna hai.
